@@ -14,9 +14,11 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "intercept_enabled": True,
     "autostart_enabled": False,
     "launch_to_tray": False,
-    "show_notifications": True,
+    "show_notifications": False,
     "hook_mode": "auto",
     "target_mode": "selected",
+    "knob_button_action": "play_pause",
+    "language": "auto",
     "priority_apps": [
         "Spotify.exe",
         "Discord.exe",
@@ -46,7 +48,7 @@ class SettingsService:
             return self._settings
 
         try:
-            with self.path.open("r", encoding="utf-8") as file:
+            with self.path.open("r", encoding="utf-8-sig") as file:
                 loaded = json.load(file)
             if isinstance(loaded, dict):
                 self._settings = self._merge_defaults(loaded)

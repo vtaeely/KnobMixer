@@ -25,7 +25,6 @@ settings.json
 settings.tmp
 logs/*.log
 logs/*.log.*
-!logs/.gitkeep
 
 # OS and editor files
 .DS_Store

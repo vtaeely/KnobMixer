@@ -11,8 +11,10 @@ from app.services.audio_service import AudioService
 from app.services.autostart_service import AutostartService
 from app.services.keyboard_hook_service import KeyboardHookService
 from app.services.logger_service import get_logger, setup_logging
+from app.services.media_control_service import MediaControlService
 from app.services.raw_input_service import RawInputService
 from app.services.settings_service import SettingsService
+from app.services.update_service import UpdateService
 from app.ui.main_window import MainWindow
 
 
@@ -42,14 +44,18 @@ def main() -> int:
     audio_service = AudioService()
     keyboard_service = KeyboardHookService()
     raw_input_service = RawInputService()
+    media_control_service = MediaControlService()
     autostart_service = AutostartService()
+    update_service = UpdateService()
 
     window = MainWindow(
         settings=settings,
         audio_service=audio_service,
         keyboard_service=keyboard_service,
         raw_input_service=raw_input_service,
+        media_control_service=media_control_service,
         autostart_service=autostart_service,
+        update_service=update_service,
     )
 
     if not settings.get_bool("launch_to_tray"):

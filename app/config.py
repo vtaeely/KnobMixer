@@ -5,6 +5,9 @@ import sys
 from pathlib import Path
 
 APP_NAME = "KnobMixer"
+APP_VERSION = "0.1.1"
+GITHUB_REPO = "vtaeely/KnobMixer"
+GITHUB_RELEASES_API = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
@@ -28,6 +31,7 @@ LOG_FILE = LOG_DIR / "app.log"
 RESOURCE_ROOT = Path(getattr(sys, "_MEIPASS", PROJECT_ROOT))
 ASSETS_DIR = RESOURCE_ROOT / "app" / "assets"
 ICON_PATH = ASSETS_DIR / "icon.ico"
+LOGO_PATH = ASSETS_DIR / "logo.png"
 
 
 def ensure_runtime_dirs() -> None:

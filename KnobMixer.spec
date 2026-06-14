@@ -22,6 +22,8 @@ hiddenimports = (
 
 datas = [
     ("app/assets/icon.ico", "app/assets"),
+    ("app/assets/icon.png", "app/assets"),
+    ("app/assets/logo.png", "app/assets"),
 ]
 
 a = Analysis(

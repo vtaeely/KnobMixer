@@ -5,76 +5,60 @@
 [![Python](https://img.shields.io/badge/Python-3.11%2B-blue.svg)](https://www.python.org/)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-lightgrey.svg)](#requirements)
 
-**KnobMixer** is a Windows per-app volume controller. It redirects keyboard volume keys, `Fn` volume shortcuts, media buttons, and supported USB volume knobs to one selected application instead of changing the Windows master volume.
-
 <p align="center">
-  <img src="app/assets/icon.png" alt="KnobMixer icon" width="96" height="96">
+  <img src="app/assets/logo.png" alt="KnobMixer logo" width="620">
 </p>
 
-## What it does
+**KnobMixer** is a small Windows app that makes keyboard volume keys, `Fn` volume shortcuts, media buttons, and supported USB volume knobs control one selected application instead of the Windows master volume.
 
-Normally, `Volume Up`, `Volume Down`, `Mute`, `Fn` volume shortcuts, and many physical volume knobs control the global Windows volume. KnobMixer listens for those controls and applies them to the selected audio application, such as Spotify, Discord, a browser, or a game.
+It is not tied to the Ajazz AK820. The app is built for any keyboard or controller that sends standard Windows volume events or HID Consumer Control input.
 
-Example:
+[Русская версия README](README.ru.md)
+
+## Current Version
+
+`0.1.1`
+
+This build focuses on cleaner input handling, a less noisy UI, in-app update notifications, and a readable new app logo.
+
+## What It Does
+
+Normally, `Volume Up`, `Volume Down`, and `Mute` change the global Windows volume. KnobMixer intercepts those events and applies them to the target audio process:
 
 ```text
 Selected app: Spotify.exe
 
-Volume Up   -> increase only Spotify volume
-Volume Down -> decrease only Spotify volume
-Mute        -> toggle only Spotify mute
+Volume Up       -> increase only Spotify
+Volume Down     -> decrease only Spotify
+Mute / knob tap  -> Play/Pause by default
 ```
 
-KnobMixer tries to suppress changes to Windows master volume when possible. This is best-effort behavior because Windows and some HID Consumer Control devices do not always allow full suppression.
+Per-app volume is changed through the Windows Core Audio session API with `pycaw` and `comtypes`. If the selected process has several audio sessions, KnobMixer controls all matching sessions together.
 
 ## Features
 
 - Lists active Windows audio sessions.
-- Controls Spotify, Discord, browsers, games, and other processes with active audio sessions.
-- Remembers the selected process by name.
-- Controls all audio sessions that belong to the selected process.
-- Automatically resumes control when the process closes and opens again.
-- Supports standard `VK_VOLUME_UP`, `VK_VOLUME_DOWN`, and `VK_VOLUME_MUTE` keyboard events.
-- Supports `Fn` volume shortcuts when the keyboard sends standard Windows volume events.
-- Supports Raw Input / HID Consumer Control devices for many multimedia keyboards, macro pads, and USB volume knobs.
-- Always-on volume intercept: the UI checkbox is locked on intentionally.
-- Runs in the Windows system tray.
-- Stores settings in a local JSON file.
-- Builds into a standalone `.exe` with PyInstaller.
-
-## Fn key combinations
-
-KnobMixer works with laptop keyboards and compact keyboards that use shortcuts such as `Fn + F1`, `Fn + F2`, `Fn + F3`, or similar media-key combinations, as long as those shortcuts send standard Windows volume events.
-
-Important: KnobMixer does not intercept the `Fn` key directly. On most keyboards, `Fn` is handled by the keyboard firmware before Windows receives anything. KnobMixer reacts to the final volume event that Windows receives, such as:
-
-```text
-VK_VOLUME_UP
-VK_VOLUME_DOWN
-VK_VOLUME_MUTE
-```
-
-If a keyboard handles `Fn` shortcuts completely in firmware or sends non-standard HID events, behavior may depend on the device. In that case, Raw Input / HID mode may still detect the volume event, but full master-volume suppression is not guaranteed.
-
-## Supported controls
-
-KnobMixer is not tied to one specific keyboard or device model. It is designed to work with devices that send standard Windows volume input:
-
-- regular keyboard volume keys;
-- laptop `Fn` volume shortcuts;
-- multimedia keyboards;
-- USB volume knobs;
-- macro pads;
-- HID Consumer Control devices;
-- physical volume knobs that send standard volume events.
+- Controls Spotify, Discord, browsers, games, and other apps with active audio.
+- Supports standard `VK_VOLUME_UP`, `VK_VOLUME_DOWN`, and `VK_VOLUME_MUTE` events.
+- Supports Raw Input / HID mode for many multimedia keyboards, macro pads, and USB knobs.
+- Keeps the volume intercept always enabled while the app is running.
+- Lets the knob button send `Play / Pause`, mute the selected app, or do nothing.
+- Supports selected app mode, active audio app mode, and priority app mode.
+- Shows the current controlled volume in the tray icon and tray tooltip.
+- Hides to tray on close; exits only from the tray menu.
+- Uses in-app toast notifications instead of Windows notification balloons.
+- Keeps notifications disabled by default to avoid spam and lag.
+- Checks GitHub Releases for updates and can download/install a new build from the app.
+- Uses a dark responsive PyQt6 UI with Russian/English language switching.
+- Picks the UI language automatically from the Windows display language unless changed manually.
 
 ## Requirements
 
-- Windows 10 or Windows 11
-- Python 3.11+ for source mode
-- Administrator mode may be required for some devices or elevated target applications
+- Windows 10 or Windows 11.
+- Python 3.11 or 3.12 for source mode.
+- Administrator mode may be needed if the target app is elevated or the device input is blocked by Windows.
 
-## Quick start from source
+## Run From Source
 
 ```bat
 git clone https://github.com/vtaeely/KnobMixer.git
@@ -86,102 +70,89 @@ pip install -r requirements.txt
 python main.py
 ```
 
-If Python 3.12 is not installed, use Python 3.11:
+Python 3.11 is also supported:
 
 ```bat
 py -3.11 -m venv venv
 ```
 
-## Build Windows exe
+## Build The EXE
 
 ```bat
 build.bat
 ```
 
-The executable will be created here:
+The output file is:
 
 ```text
 dist\KnobMixer.exe
 ```
 
-## Project structure
+The PyInstaller build is windowed, so the app should not open a console window during normal use. The updater also uses a silent restart helper instead of a visible command prompt.
+
+## Update Releases
+
+KnobMixer checks the latest release from:
 
 ```text
-KnobMixer/
-├── .github/
-│   ├── ISSUE_TEMPLATE/
-│   ├── workflows/
-│   │   └── build-windows.yml
-│   └── pull_request_template.md
-├── app/
-│   ├── assets/
-│   ├── models/
-│   ├── services/
-│   └── ui/
-├── docs/
-├── logs/
-├── main.py
-├── requirements.txt
-├── requirements-dev.txt
-├── build.bat
-├── run.bat
-├── KnobMixer.spec
-├── CHANGELOG.md
-├── LICENSE
-├── README.ru.md
-└── README.md
+https://github.com/vtaeely/KnobMixer/releases
 ```
 
-## How it works
-
-1. KnobMixer reads active Windows audio sessions through Windows Audio Session API.
-2. The user selects an app from the UI or tray menu.
-3. KnobMixer stores the selected process name.
-4. Volume events are captured through a low-level keyboard hook and/or Raw Input.
-5. The selected process volume is changed through `pycaw`.
-6. If the process has multiple audio sessions, all matching sessions are controlled.
-7. If the process is not running, the app shows that the target application was not found.
-8. When the process appears again with the same name, control resumes automatically.
-
-## Technologies
-
-- **PyQt6** for the desktop UI.
-- **pycaw** for Windows audio sessions.
-- **comtypes** for Windows COM interop.
-- **psutil** for process information.
-- **pywin32** for Raw Input and Windows message handling.
-- **ctypes** for the low-level keyboard hook.
-- **PyInstaller** for one-file Windows builds.
-
-## Limitations
-
-Windows does not always allow an application to fully suppress master volume changes. This is especially common with devices that send volume events as HID Consumer Control input.
-
-Best suppression behavior usually happens with standard keyboard events:
+For one-click updates, attach a Windows build to the release. Recommended asset names:
 
 ```text
-VK_VOLUME_UP
-VK_VOLUME_DOWN
-VK_VOLUME_MUTE
+KnobMixer-windows-x64.zip
+KnobMixer.exe
 ```
 
-For USB knobs, multimedia devices, or some `Fn` shortcuts, Raw Input can receive the event, but the system volume may still change before KnobMixer can react.
+If a `.zip` is used, it must contain `KnobMixer.exe`.
 
-## Antivirus notice
+## Input Modes
 
-KnobMixer uses Windows keyboard hooks and Raw Input to capture volume keys and HID media controls. Some antivirus software may flag PyInstaller-built executables as suspicious because of this behavior.
+- `Auto`: runs the keyboard hook and Raw Input listener where possible.
+- `Keyboard Hook`: catches normal Windows volume key events and can usually suppress master volume changes.
+- `Raw Input / HID`: listens for HID Consumer Control devices that may not appear as normal keyboard keys.
 
-The source code is available for review, and release builds are produced through GitHub Actions.
+Windows may process some HID volume events before a user app can block them. In that case KnobMixer can still change the selected app volume, but Windows master volume may also move.
+
+## Settings
+
+Settings are stored as JSON.
+
+Source mode:
+
+```text
+settings.json
+logs\app.log
+```
+
+Packaged `.exe` mode:
+
+```text
+%APPDATA%\KnobMixer\settings.json
+%APPDATA%\KnobMixer\logs\app.log
+```
+
+Autostart is written to the current-user registry key:
+
+```text
+HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+```
 
 ## Troubleshooting
 
-See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+If the selected app changes volume but Windows master volume also changes:
 
-## Build artifacts
+1. Try `Keyboard Hook` mode.
+2. Restart KnobMixer as administrator.
+3. Try `Raw Input / HID` mode.
+4. Remap the knob in the keyboard/controller software if the device supports it.
 
-GitHub Actions builds `KnobMixer.exe` on Windows and uploads it as a workflow artifact. Open the latest successful workflow run and download `KnobMixer-windows`.
+If an app is missing from the list, start playback in that app and refresh the session list. Windows only exposes apps that currently have audio sessions.
 
-Stable release builds are available on the [Releases](https://github.com/vtaeely/KnobMixer/releases) page.
+## Notes
+
+Some antivirus tools may warn about PyInstaller apps that use keyboard hooks or Raw Input. The source is here so the build can be reviewed or rebuilt locally.
 
 ## License
 

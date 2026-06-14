@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+import threading
 from dataclasses import dataclass
 from typing import Any
 
@@ -31,9 +32,7 @@ class _SessionRef:
 class AudioService:
     def __init__(self) -> None:
         self.logger = get_logger(__name__)
-        self._com_initialized = False
-        self._session_ref_cache: list[_SessionRef] = []
-        self._session_ref_cache_at = 0.0
+        self._thread_local = threading.local()
         self._session_cache_ttl = 0.35
         self._last_logged_apps_key: tuple[str, ...] = ()
         if PYCaw_IMPORT_ERROR is not None:
@@ -44,12 +43,12 @@ class AudioService:
         return PYCaw_IMPORT_ERROR is None
 
     def shutdown(self) -> None:
-        if comtypes is not None and self._com_initialized:
+        if comtypes is not None and getattr(self._thread_local, "com_initialized", False):
             try:
                 comtypes.CoUninitialize()
             except Exception:
                 self.logger.debug("CoUninitialize failed", exc_info=True)
-            self._com_initialized = False
+            self._thread_local.com_initialized = False
 
     def list_audio_apps(self) -> list[AudioApp]:
         if not self.available:
@@ -221,8 +220,10 @@ class AudioService:
             return []
 
         now = time.monotonic()
-        if not refresh and now - self._session_ref_cache_at <= self._session_cache_ttl:
-            return list(self._session_ref_cache)
+        cache = getattr(self._thread_local, "session_ref_cache", [])
+        cache_at = getattr(self._thread_local, "session_ref_cache_at", 0.0)
+        if not refresh and now - cache_at <= self._session_cache_ttl:
+            return list(cache)
 
         refs: list[_SessionRef] = []
         for session in self._safe_get_sessions():
@@ -230,8 +231,8 @@ class AudioService:
             if session_ref is not None:
                 refs.append(session_ref)
 
-        self._session_ref_cache = refs
-        self._session_ref_cache_at = now
+        self._thread_local.session_ref_cache = refs
+        self._thread_local.session_ref_cache_at = now
         return list(refs)
 
     def _safe_get_sessions(self) -> list[Any]:
@@ -243,11 +244,11 @@ class AudioService:
             return []
 
     def _ensure_com(self) -> None:
-        if comtypes is None or self._com_initialized:
+        if comtypes is None or getattr(self._thread_local, "com_initialized", False):
             return
         try:
             comtypes.CoInitialize()
-            self._com_initialized = True
+            self._thread_local.com_initialized = True
         except Exception:
             self.logger.debug("COM initialization failed or was already initialized", exc_info=True)
 
